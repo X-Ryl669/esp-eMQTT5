@@ -129,6 +129,16 @@ namespace Network
                 @param properties       A pointer to a property view in case of a DISCONNECT packet with such properties, or nullptr else */
             virtual void connectionLost(const ReasonCodes reasonCode, const PropertiesView * properties) {}
 
+#if MQTTAvoidValidation != 1
+            /** Called on connection with broker's constraints
+                Notice that the packet size in this answer is complete packet size, not the available data space in a publish packet (which depends on the topic length, properties, ...)
+                So expect an available payload size from 7 to ~60+ less bytes.
+                
+                @param packetMaxSizeInBytes     The maximum packet size in bytes
+                @param keepAliveInSeconds       The keep alive time in second set by the broker */
+            virtual void brokerConstraints(const uint32 packetMaxSizeInBytes, const uint32 keepAliveInSeconds) {} 
+#endif
+
 #if MQTTUseAuth == 1
             /** An authentication packet was received.
                 This is called either during connection and in the event loop in case the server started it
@@ -213,6 +223,7 @@ namespace Network
                     TranscientPacket    = -8,   //!< A transcient packet was captured and need to be processed first
                     WaitingForResult    = -9,   //!< The available answer is not ready yet, need to call again later on
                     StorageError        = -10,  //!< Can't store the value as expected
+                    ConstraintViolated  = -11,  //!< Some runtime based protocol constraint were violated (for example: packet larger than the broker accept, too many packets in flight...) 
 
                     UnknownError        = -1,   //!< An unknown error happened (or the developer was too lazy to create a valid entry in this table...)
                 };
